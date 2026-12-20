@@ -110,21 +110,28 @@ return '<article class="card'+(sold?" closed":"")+'">'+cover+'<div class="row"><
 const TSE_API="https://tse-core.20b49r.workers.dev";
 async function claimAndView(id){
 const box=$("#view-"+id);box.textContent="確認中…";
-const sid=new URLSearchParams(location.search).get("session_id")||localStorage.getItem("tse_session_id")||"";
-let token=localStorage.getItem("tse_token_"+id)||"";
+const urlSid=new URLSearchParams(location.search).get("session_id")||"";
+const storedSid=localStorage.getItem("tse_session_id")||"";
+let token="";
 try{
-if(!token){
+if(urlSid&&urlSid!==storedSid){
+const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:urlSid})});
+if(r.status===202){box.textContent="決済の記録を確認中です。少し待ってからもう一度押してください。";return;}
+if(!r.ok){box.textContent="購入が確認できませんでした。";return;}
+const j=await r.json();token=j.access_token;localStorage.setItem("tse_token_"+id,token);localStorage.setItem("tse_session_id",urlSid);}
+else{token=localStorage.getItem("tse_token_"+id)||"";
+if(!token){const sid=storedSid;
 if(!sid){box.textContent="購入後の画面からこのページを開くか、決済完了メールの案内に従ってください（セッション情報がありません）。";return;}
 const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid})});
 if(r.status===202){box.textContent="決済の記録を確認中です。少し待ってからもう一度押してください。";return;}
 if(!r.ok){box.textContent="購入が確認できませんでした。";return;}
-const j=await r.json();token=j.access_token;localStorage.setItem("tse_token_"+id,token);localStorage.setItem("tse_session_id",sid);}
+const j=await r.json();token=j.access_token;localStorage.setItem("tse_token_"+id,token);}}
 const v=await fetch(TSE_API+"/view?token="+encodeURIComponent(token));
 if(v.status===410){box.textContent="閲覧権は消滅しました（消費済み、または期限切れ）。取引履歴は台帳に残っています。";localStorage.removeItem("tse_token_"+id);return;}
 if(v.status===403){box.textContent="閲覧権が確認できません（失効または他人の購入）。";localStorage.removeItem("tse_token_"+id);return;}
 if(!v.ok){box.textContent="閲覧できませんでした。";return;}
 const c=await v.json();
-box.innerHTML='<strong>'+c.title+'</strong><div style="margin-top:4px">'+c.body+'</div><div class="subline" style="margin-top:4px">閲覧期限 '+c.expires_at+'</div>';
+box.innerHTML='<strong>'+c.title+'</strong><div style="margin-top:4px">'+c.body+'</div><div class="subline" style="margin-top:4px">この閲覧の期限 '+(c.session_ends_at||c.expires_at)+'</div>';
 }catch(e){box.textContent="通信できませんでした。";}}
 function buyShop(id){const p=DATA.shop_1f.find(x=>x.id===id);if(p&&p.stripe_url)location.href=p.stripe_url;}
 function openDetail(id){currentQuest=DATA.quests_2f.find(x=>x.id===id);$("#confirm-result").innerHTML="";
