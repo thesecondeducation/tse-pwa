@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12372E">
+<title>The Second Education</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+:root{--bg:#F6F5F1;--ink:#191B1A;--green:#12372E;--amber:#D9A441}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+header{position:sticky;top:0;background:var(--green);color:var(--bg);padding:14px 16px;z-index:10}
+header .name{font-weight:600;font-size:16px}header .sub{font-size:12px;opacity:.85}
+nav.floors{display:flex;border-bottom:1px solid var(--ink)}
+nav.floors button{flex:1;background:var(--bg);color:var(--ink);border:0;border-right:1px solid var(--ink);padding:11px 8px;font-weight:600}
+nav.floors button:last-child{border-right:0}
+nav.floors button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+main{flex:1;padding:12px 12px 96px}
+.view{display:none}.view.active{display:block}
+.meta{display:flex;justify-content:space-between;padding:4px 2px 10px;font-size:13px}
+.card{border:1px solid var(--ink);border-radius:8px;padding:12px;margin:0 0 10px;background:var(--bg)}
+.card.closed{opacity:.4}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.title{font-size:17px;font-weight:600;margin:8px 0 4px}
+.subline{font-size:13px;opacity:.85}
+.conds{display:flex;margin-top:10px;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.conds span{flex:1;text-align:center;padding:7px 2px;font-size:13px;border-right:1px solid var(--ink)}
+.conds span:last-child{border-right:0}
+.price{font-size:20px;font-weight:600}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--ink);font-size:11px;font-weight:600;white-space:nowrap}
+.badge.training{border-style:dashed;background:var(--bg);color:var(--ink)}
+.badge.certified{border-style:solid;background:var(--green);color:var(--bg);border-color:var(--green)}
+.badge.consumable{border-style:dashed}
+.badge.provisional{border-style:dashed;background:var(--bg);color:var(--ink)}
+.cover{border:1px solid var(--ink);border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:10px}
+.cover span{white-space:nowrap}
+.stages{display:flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:10px}
+.stages span{flex:1;text-align:center;padding:7px 2px;font-size:13px;border-right:1px solid var(--ink)}
+.stages span:last-child{border-right:0}
+.stages span.off{opacity:.4}
+.replay{border:1px solid var(--ink);border-radius:8px;padding:12px;margin-top:12px}
+.replay-log{display:flex;overflow-x:auto;gap:8px;margin-top:8px;padding-bottom:4px}
+.replay-item{min-width:180px;border:1px solid var(--ink);border-radius:8px;padding:8px;font-size:13px}
+.cta-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;background:var(--bg);border-top:1px solid var(--ink);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
+.cta{width:100%;border:1px solid var(--green);background:var(--green);color:var(--bg);border-radius:10px;padding:15px 12px;font-weight:600;font-size:16px}
+.cta:disabled{opacity:.4}
+.note{font-size:12px;opacity:.8;margin-top:8px;text-align:center}
+.back,.buy{background:var(--bg);border:1px solid var(--ink);border-radius:8px;padding:7px 10px;font-weight:600}
+.buy{width:100%;margin-top:10px;border-color:var(--green);color:var(--green);border-radius:10px;padding:12px}
+.buy:disabled{opacity:.4}
+.result{border:1px solid var(--green);border-radius:8px;padding:12px;margin-top:12px}
+</style></head>
+<body>
+<div class="wrap">
+<header><div class="name">The Second Education</div><div class="sub">分配 75 / 5 / 20</div></header>
+<nav class="floors">
+<button id="tab-2f" aria-selected="true" onclick="show('board')">2階 クエスト</button>
+<button id="tab-1f" aria-selected="false" onclick="show('shop')">1階 自販機</button>
+</nav>
+<main>
+<section id="view-board" class="view active">
+<div class="meta"><span>30分 / $6 クエスト</span><span>残高 <strong id="balance-board">0</strong></span></div>
+<div id="quest-list"></div>
+</section>
+<section id="view-detail" class="view">
+<button class="back" onclick="show('board')">&larr; ボードへ</button>
+<div id="quest-detail"></div><div id="confirm-result"></div>
+</section>
+<section id="view-shop" class="view">
+<div class="meta"><span>即納PDF / ワークシート</span><span>Stripe直結</span></div>
+<div id="shop-list"></div>
+</section>
+</main>
+</div>
+<div class="cta-bar" id="cta-bar" hidden>
+<button class="cta" id="cta-main"></button>
+<div class="note" id="cta-note"></div>
+</div>
+<script>
+let DATA=null,currentQuest=null;const $=s=>document.querySelector(s);
+function badgeHTML(q){return q.badge==="certified"
+?'<span class="badge certified">修了・台帳登録</span>'
+:'<span class="badge training">研修中</span>';}
+function statusBadge(it){const dashed=it.consumable===true;
+return '<span class="badge'+(dashed?" consumable":"")+'">'+it.status_label+'</span>';}
+function show(n){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+$("#view-"+n).classList.add("active");
+$("#tab-2f").setAttribute("aria-selected",n!=="shop");
+$("#tab-1f").setAttribute("aria-selected",n==="shop");
+$("#cta-bar").hidden=n!=="detail";window.scrollTo(0,0);}
+function renderBoard(){$("#balance-board").textContent=DATA.wallet.balance+(DATA.wallet.provisional?"（仮反映）":"");
+$("#quest-list").innerHTML=DATA.quests_2f.map(q=>
+'<article class="card'+(q.status==="closed"?" closed":"")+'" onclick="openDetail(\''+q.id+'\')">'
++'<div class="row"><div>'+statusBadge(q)+'</div>'+badgeHTML(q)+'</div>'
++'<div class="subline" style="margin-top:8px">'+q.date+' '+q.time+' '+q.tz+' ・ 残り'+q.remaining+'</div>'
++'<div class="title">'+q.title+'</div><div class="subline">'+q.state_line+'<br>'+q.need_line+'</div>'
++'<div class="conds"><span>30分</span><span>$6 固定</span><span>顔出し不要</span></div></article>').join("");}
+function renderShop(){
+$("#shop-list").innerHTML=DATA.shop_1f.map(p=>{const sold=p.status==="sold_out";
+const cover='<div class="cover"><span>棚 '+p.shelf_no+'</span><span>'+p.spec_label+'</span><span>'+p.expires_label+'</span></div>';
+const uses=p.consumable?'<div class="subline">残り '+p.remaining_uses+' 回 / '+p.valid_days+' 日</div>':"";
+return '<article class="card'+(sold?" closed":"")+'">'+cover+'<div class="row"><div>'+statusBadge(p)
++'</div><span class="subline">'+p.kind+'</span></div><div class="title">'+p.title+'</div>'
++'<div class="subline">'+p.delivery+'</div><div class="subline">'+(p.expires_note||"")+'</div>'+uses+'<div class="price">$'+p.price_usd+'</div>'
++'<button class="buy" '+(sold?"disabled":"")+' onclick="buyShop(\''+p.id+'\')">決済して購入する</button></article>'}).join("");}
+function buyShop(id){const p=DATA.shop_1f.find(x=>x.id===id);if(p&&p.stripe_url)location.href=p.stripe_url;}
+function openDetail(id){currentQuest=DATA.quests_2f.find(x=>x.id===id);$("#confirm-result").innerHTML="";
+const q=currentQuest;
+const stages=["Acquire","Operate","Create"].map(s=>'<span class="'+(s===q.stage?"":"off")+'">'+s+'</span>').join("");
+const replayItems=(q.replay_log||[]).map(r=>'<div class="replay-item"><div>'+r.t+'</div><div>'+r.label+'</div></div>').join("");
+$("#quest-detail").innerHTML='<article class="card" style="margin-top:10px"><div class="row"><div>'
++statusBadge(q)+'</div>'+badgeHTML(q)+'</div><div class="title">'+q.title+'</div>'
++'<div class="subline">'+q.date+' '+q.time+' '+q.tz+' ・ 残り'+q.remaining+'</div>'
++'<div class="subline">'+q.state_line+'<br>'+q.need_line+'</div>'
++'<div class="conds"><span>30分</span><span>$6 固定</span><span>顔出し不要</span></div>'
++'<div class="stages">'+stages+'</div>'
++'<div class="subline" style="margin-top:6px">音声入力＋スライド停止解説</div>'
++'<div class="subline" style="margin-top:10px">'+q.format+'</div><div class="subline">'+q.detail+'</div>'
++'<div class="subline" style="margin-top:10px">分配 75 / 5 / 20</div></article>'
++'<section class="replay"><div class="row"><strong>授業後30分・無人リプレイ</strong><span class="badge">別枠</span></div>'
++'<div class="subline">本編クエストとは混ぜない独立セクション｜参加者の同意がある範囲のみ・非公開（公開されません）</div>'
++'<div class="replay-log">'+replayItems+'</div></section>';
+updateCTA();show("detail");}
+function updateCTA(){const b=$("#cta-main"),n=$("#cta-note");
+b.disabled=!currentQuest||currentQuest.status==="closed"||currentQuest.remaining===0;
+if(DATA.wallet.balance>=1){b.textContent="即確定";n.textContent="確認モーダルなし ・ 残高から1枠使用";}
+else{b.textContent="決済して枠を取る";n.textContent="Stripe決済完了後に枠を確定";}
+b.onclick=onCTA;}
+function onCTA(){
+if(DATA.wallet.balance>=1){
+DATA.wallet.balance-=1;currentQuest.remaining-=1;DATA.wallet.provisional=true;
+$("#confirm-result").innerHTML='<div class="result"><div class="row"><strong>仮確定</strong><span class="badge provisional">仮反映（台帳確定待ち）</span></div><div class="subline" style="margin-top:6px">残高は仮反映です。台帳確定後に確定表示へ切り替わります。分配 75 / 5 / 20</div></div>';
+renderBoard();updateCTA();
+}else{const u="https://buy.stripe.com/REPLACE_QUEST";
+if(u.indexOf("REPLACE")>-1){$("#confirm-result").innerHTML='<div class="result"><strong>準備中</strong><div class="subline" style="margin-top:6px">2Fクエストの決済は Phase 0 では開始しません</div></div>';}
+else{location.href=u;}}}
+fetch("./data.json").then(r=>r.json()).then(d=>{DATA=d;renderBoard();renderShop();});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js");
+</script>
+</body></html>

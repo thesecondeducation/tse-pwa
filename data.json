@@ -1,0 +1,188 @@
+{
+  "ledger": {
+    "distribution": [
+      75,
+      5,
+      20
+    ],
+    "label": "75 / 5 / 20",
+    "note": "Canonical distribution. No other rate appears in badges or UI."
+  },
+  "wallet": {
+    "balance": 0,
+    "unit": "frame",
+    "rule": "balance==0 -> pay via Stripe; balance>=1 -> instant confirm, no modal",
+    "provisional": false
+  },
+  "quests_2f": [
+    {
+      "id": "q2f-001",
+      "status": "open",
+      "status_label": "募集中",
+      "remaining": 1,
+      "date": "今日",
+      "time": "21:00-21:30",
+      "tz": "JST",
+      "title": "微積分I — 極限と導関数",
+      "state_line": "教える側：同科目を今学期履修中",
+      "need_line": "学ぶ側：基礎確認",
+      "format": "顔出し不要・音声＋スライド",
+      "detail": "30分固定。教材は開始前に共有される。",
+      "badge": "training",
+      "price_usd": 6,
+      "duration_min": 30,
+      "stage": "Acquire",
+      "replay_log": [
+        {
+          "t": "00:00",
+          "label": "スライド停止 — 導入"
+        },
+        {
+          "t": "10:00",
+          "label": "スライド停止 — 核心"
+        },
+        {
+          "t": "20:00",
+          "label": "スライド停止 — 確認"
+        },
+        {
+          "t": "30:00",
+          "label": "終了"
+        }
+      ]
+    },
+    {
+      "id": "q2f-002",
+      "status": "open",
+      "status_label": "募集中",
+      "remaining": 3,
+      "date": "今日",
+      "time": "21:30-22:00",
+      "tz": "JST",
+      "title": "線形代数 — 行列と連立方程式",
+      "state_line": "教える側：同科目を今学期履修中",
+      "need_line": "学ぶ側：演習の詰まり解消",
+      "format": "顔出し不要・音声＋スライド",
+      "detail": "30分固定。教材は開始前に共有される。",
+      "badge": "certified",
+      "price_usd": 6,
+      "duration_min": 30,
+      "stage": "Operate",
+      "replay_log": [
+        {
+          "t": "00:00",
+          "label": "スライド停止 — 導入"
+        },
+        {
+          "t": "10:00",
+          "label": "スライド停止 — 核心"
+        },
+        {
+          "t": "20:00",
+          "label": "スライド停止 — 確認"
+        },
+        {
+          "t": "30:00",
+          "label": "終了"
+        }
+      ]
+    },
+    {
+      "id": "q2f-003",
+      "status": "closed",
+      "status_label": "終了",
+      "remaining": 0,
+      "date": "今日",
+      "time": "20:00-20:30",
+      "tz": "JST",
+      "title": "英語 — 要約とパラフレーズ",
+      "state_line": "教える側：同科目を今学期履修中",
+      "need_line": "学ぶ側：基礎確認",
+      "format": "顔出し不要・音声＋スライド",
+      "detail": "30分固定。",
+      "badge": "certified",
+      "price_usd": 6,
+      "duration_min": 30,
+      "stage": "Create",
+      "replay_log": [
+        {
+          "t": "00:00",
+          "label": "スライド停止 — 導入"
+        },
+        {
+          "t": "10:00",
+          "label": "スライド停止 — 核心"
+        },
+        {
+          "t": "20:00",
+          "label": "スライド停止 — 確認"
+        },
+        {
+          "t": "30:00",
+          "label": "終了"
+        }
+      ]
+    }
+  ],
+  "shop_1f": [
+    {
+      "id": "s1f-001",
+      "status": "available",
+      "status_label": "在庫あり",
+      "kind": "PDF",
+      "title": "微積分I ワークシート — 極限と導関数",
+      "delivery": "決済検証後、プラットフォーム内で閲覧を有効化（ダウンロードなし）",
+      "price_usd": 6,
+      "stripe_url": "https://buy.stripe.com/8x26oAfKraEpdqIbHD2go01",
+      "shelf_no": "A1",
+      "spec_label": "PDF 12ページ",
+      "expires_label": "閲覧期限 2026-12-31",
+      "consumable": false,
+      "expires_note": "期限は閲覧の期限です。ファイルは渡らず、購入記録は台帳に残ります",
+      "sales_enabled": true
+    },
+    {
+      "id": "s1f-002",
+      "status": "sold_out",
+      "status_label": "準備中",
+      "kind": "ワークシート",
+      "title": "線形代数 ワークシート — 行列演習",
+      "delivery": "決済検証後、プラットフォーム内で閲覧を有効化（ダウンロードなし）",
+      "price_usd": 6,
+      "stripe_url": "",
+      "shelf_no": "A2",
+      "spec_label": "ワークシート 8枚",
+      "expires_label": "利用期限 30日",
+      "consumable": true,
+      "remaining_uses": 5,
+      "valid_days": 30,
+      "expires_note": "購入日から30日／残り回数が0になるか期限経過で閲覧は終了します。ファイルは渡りません",
+      "sales_enabled": false
+    },
+    {
+      "id": "s1f-003",
+      "status": "sold_out",
+      "status_label": "準備中",
+      "kind": "PDF",
+      "title": "英語要約 ワークシート — 基礎編",
+      "delivery": "決済検証後、プラットフォーム内で閲覧を有効化（ダウンロードなし）",
+      "price_usd": 6,
+      "stripe_url": "",
+      "shelf_no": "A3",
+      "spec_label": "PDF 10ページ",
+      "expires_label": "利用期限 30日",
+      "consumable": true,
+      "remaining_uses": 0,
+      "valid_days": 30,
+      "expires_note": "購入日から30日／残り回数が0になるか期限経過で閲覧は終了します。ファイルは渡りません",
+      "sales_enabled": false
+    }
+  ],
+  "phase0": {
+    "scope": "1F s1f-001 のみ販売対象",
+    "others": "未販売／無効化（stripe_url空・ボタン無効）",
+    "quest_2f": "Phase 0 では販売しない",
+    "stripe": "Payment Link issued and verified 2026-12-20 (live, $6.00 USD). Account: pre-existing US individual account, active; public business name set to The Second Education.",
+    "delivery_model": "Paymentにファイルは結びつけない。決済検証後、プラットフォーム内での閲覧アクセス有効化＋控え記録で納品完了。ダウンロード禁止・アプリ内閲覧前提、消滅SKU（期限／回数）"
+  }
+}
