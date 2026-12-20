@@ -98,7 +98,7 @@ $("#quest-list").innerHTML=DATA.quests_2f.map(q=>
 +'<div class="title">'+q.title+'</div><div class="subline">'+q.state_line+'<br>'+q.need_line+'</div>'
 +'<div class="conds"><span>30分</span><span>$6 固定</span><span>顔出し不要</span></div></article>').join("");}
 function renderShop(){
-$("#shop-list").innerHTML=DATA.shop_1f.map(p=>{const sold=p.status==="sold_out";
+$("#shop-list").innerHTML=DATA.shop_1f.filter(p=>!p.test_only||TEST_MODE).map(p=>{const sold=p.status==="sold_out";
 const cover='<div class="cover"><span>棚 '+p.shelf_no+'</span><span>'+p.spec_label+'</span><span>'+p.expires_label+'</span></div>';
 const uses=p.consumable?'<div class="subline">残り '+p.remaining_uses+' 回 / '+p.valid_days+' 日</div>':"";
 return '<article class="card'+(sold?" closed":"")+'">'+cover+'<div class="row"><div>'+statusBadge(p)
@@ -108,31 +108,94 @@ return '<article class="card'+(sold?" closed":"")+'">'+cover+'<div class="row"><
 +(sold?"":'<button class="buy" style="margin-top:6px" onclick="claimAndView(\''+p.id+'\')">購入後に閲覧する</button><div class="subline" id="view-'+p.id+'" style="margin-top:6px"></div>')
 +'</article>'}).join("");}
 const TSE_API="https://tse-core.20b49r.workers.dev";
+const TEST_MODE = new URLSearchParams(location.search).get("test")==="1";
 async function claimAndView(id){
-const box=$("#view-"+id);box.textContent="確認中…";
+const box=$("#view-"+id);
 const urlSid=new URLSearchParams(location.search).get("session_id")||"";
 const storedSid=localStorage.getItem("tse_session_id")||"";
-let token="";
-try{
-if(urlSid&&urlSid!==storedSid){
-const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:urlSid})});
-if(r.status===202){box.textContent="決済の記録を確認中です。少し待ってからもう一度押してください。";return;}
-if(!r.ok){box.textContent="購入が確認できませんでした。";return;}
-const j=await r.json();token=j.access_token;localStorage.setItem("tse_token_"+id,token);localStorage.setItem("tse_session_id",urlSid);}
-else{token=localStorage.getItem("tse_token_"+id)||"";
-if(!token){const sid=storedSid;
+let token=localStorage.getItem("tse_token_"+id)||"";
+if(urlSid&&storedSid&&urlSid!==storedSid)token="";
+if(token){loadView(id,token);return;}
+const sid=urlSid||storedSid;
 if(!sid){box.textContent="購入後の画面からこのページを開くか、決済完了メールの案内に従ってください（セッション情報がありません）。";return;}
-const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid})});
-if(r.status===202){box.textContent="決済の記録を確認中です。少し待ってからもう一度押してください。";return;}
-if(!r.ok){box.textContent="購入が確認できませんでした。";return;}
-const j=await r.json();token=j.access_token;localStorage.setItem("tse_token_"+id,token);}}
+box.innerHTML='<div class="subline">閲覧権は購入者本人に帰属します。購入時のメールアドレスを入力してください。認証コードを送ります。</div>'
++'<input type="email" id="em-'+id+'" placeholder="購入時のメールアドレス" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit">'
++'<button class="cta" style="margin-top:6px" onclick="sendOtp(\''+id+'\',\''+sid+'\')">認証コードを送る</button>'
++'<div class="subline" id="emsg-'+id+'" style="margin-top:6px"></div>';
+}
+async function sendOtp(id,sid){
+const em=($("#em-"+id).value||"").trim();const msg=$("#emsg-"+id);
+if(!em){msg.textContent="メールアドレスを入力してください。";return;}
+msg.textContent="送信中…";
+try{
+const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,email:em})});
+if(r.status===202){
+const box=$("#view-"+id);
+box.innerHTML='<div class="subline">認証コードをメールに送りました（10分間有効）。コードを入力してください。</div>'
++'<input type="text" inputmode="numeric" id="otp-'+id+'" placeholder="6桁の認証コード" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit">'
++'<button class="cta" style="margin-top:6px" onclick="verifyOtp(\''+id+'\',\''+sid+'\')">確認して閲覧する</button>'
++'<div class="subline" id="emsg-'+id+'" style="margin-top:6px"></div>';return;}
+if(r.status===403){msg.textContent="メールアドレスが購入記録と一致しません。購入者本人のアドレスでお試しください。";return;}
+if(r.status===429){msg.textContent="コードの発行が上限に達しました。しばらく待ってからお試しください。";return;}
+msg.textContent="送信できませんでした。";
+}catch(e){msg.textContent="通信できませんでした。";}
+}
+async function verifyOtp(id,sid){
+const code=($("#otp-"+id).value||"").trim();const msg=$("#emsg-"+id);
+if(!code){msg.textContent="コードを入力してください。";return;}
+msg.textContent="確認中…";
+try{
+const r=await fetch(TSE_API+"/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:sid,code:code})});
+if(!r.ok){msg.textContent=r.status===401?"コードが一致しません。":(r.status===410?"コードの期限が切れました。もう一度コードを送ってください。":"確認できませんでした。");return;}
+const j=await r.json();localStorage.setItem("tse_token_"+id,j.access_token);localStorage.setItem("tse_session_id",sid);
+loadView(id,j.access_token);
+}catch(e){msg.textContent="通信できませんでした。";}
+}
+async function loadView(id,token){
+const box=$("#view-"+id);box.textContent="確認中…";
+try{
 const v=await fetch(TSE_API+"/view?token="+encodeURIComponent(token));
 if(v.status===410){box.textContent="閲覧権は消滅しました（消費済み、または期限切れ）。取引履歴は台帳に残っています。";localStorage.removeItem("tse_token_"+id);return;}
 if(v.status===403){box.textContent="閲覧権が確認できません（失効または他人の購入）。";localStorage.removeItem("tse_token_"+id);return;}
 if(!v.ok){box.textContent="閲覧できませんでした。";return;}
 const c=await v.json();
+if(c.kind==="product"){renderProduct(id,c);return;}
 box.innerHTML='<strong>'+c.title+'</strong><div style="margin-top:4px">'+c.body+'</div><div class="subline" style="margin-top:4px">この閲覧の期限 '+(c.session_ends_at||c.expires_at)+'</div>';
-}catch(e){box.textContent="通信できませんでした。";}}
+}catch(e){box.textContent="通信できませんでした。";}
+}
+const READER={};
+function renderProduct(id,c){
+const box=$("#view-"+id);
+READER[id]={data:c,page:0};
+box.innerHTML='<div class="subline" id="cd-'+id+'"></div><div id="pg-'+id+'"></div>';
+drawPage(id);startCountdown(id);
+}
+function startCountdown(id){
+const el=$("#cd-"+id);if(!el)return;
+const st=READER[id];const ends=new Date(st.data.session_ends_at).getTime();
+const tick=()=>{const now=Date.now();const left=Math.max(0,Math.floor((ends-now)/1000));
+el.textContent="この閲覧の残り時間 "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0")+"（初回表示から固定・延長なし）";
+if(left<=0){clearInterval(st.timer);const box=$("#view-"+id);box.textContent="閲覧権は消滅しました（消費済み、または期限切れ）。取引履歴は台帳に残っています。";localStorage.removeItem("tse_token_"+id);}};
+tick();st.timer=setInterval(tick,1000);
+}
+function drawPage(id){
+const st=READER[id];const c=st.data;const pg=c.pages[st.page];const host=$("#pg-"+id);if(!host)return;
+let h='<div class="title" style="margin-top:8px">'+c.title+'</div><div class="subline">'+c.subtitle+'</div>';
+if(st.page===0)h+='<div class="subline" style="margin-top:6px;white-space:pre-line">'+c.introduction+'</div>';
+h+='<div class="subline" style="margin-top:10px">画面 '+(st.page+1)+' / '+c.pages.length+' — '+pg.title+'</div>';
+h+='<div style="margin-top:6px">'+pg.body.split("\n").map(x=>'<div>'+x+'</div>').join("")+'</div>';
+if(pg.diagram&&pg.diagram.length)h+='<div style="border:1px solid var(--ink);padding:8px;margin-top:8px">'+pg.diagram.map(l=>'<div style="text-align:center;padding:2px 0">'+l+'</div>').join("")+'</div>';
+if(pg.exercise)h+='<div style="margin-top:10px"><strong>演習</strong><div class="subline">'+pg.exercise.prompt+'</div>'
++'<textarea id="ex-'+id+'" rows="3" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit" placeholder="短く書いてください（送信されません）"></textarea>'
++'<button class="cta ghost" style="margin-top:6px" onclick="document.querySelector(\'#fb-'+id+'\').style.display=\'block\'">解説を表示</button>'
++'<div id="fb-'+id+'" class="subline" style="display:none;margin-top:6px;border:1px dashed var(--ink);padding:8px">'+pg.exercise.feedback+'</div></div>';
+if(pg.selfEvaluation)h+='<div style="margin-top:10px"><strong>自己確認</strong><div class="subline">できた項目を確認してください（最大'+pg.selfEvaluation.maximum+'・能力の証明ではありません）</div>'
++Array.from({length:pg.selfEvaluation.maximum},(_,i)=>'<label style="display:block;margin-top:4px"><input type="checkbox"> 確認 '+(i+1)+'</label>').join("")+'</div>';
+h+='<div class="row" style="margin-top:12px"><button class="cta ghost" '+(st.page===0?'disabled style="opacity:.4"':'')+' onclick="movePage(\''+id+'\',-1)">前へ</button>'
++'<button class="cta ghost" '+(st.page===c.pages.length-1?'disabled style="opacity:.4"':'')+' onclick="movePage(\''+id+'\',1)">次へ</button></div>';
+host.innerHTML=h;
+}
+function movePage(id,d){const st=READER[id];st.page=Math.min(st.data.pages.length-1,Math.max(0,st.page+d));drawPage(id);}
 function buyShop(id){const p=DATA.shop_1f.find(x=>x.id===id);if(p&&p.stripe_url)location.href=p.stripe_url;}
 function openDetail(id){currentQuest=DATA.quests_2f.find(x=>x.id===id);$("#confirm-result").innerHTML="";
 const q=currentQuest;
