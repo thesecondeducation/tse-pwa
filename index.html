@@ -34,7 +34,7 @@ main{flex:1;padding:12px 12px 96px}
 .badge.certified{border-style:solid;background:var(--green);color:var(--bg);border-color:var(--green)}
 .badge.consumable{border-style:dashed}
 .badge.provisional{border-style:dashed;background:var(--bg);color:var(--ink)}
-.cover{border:1px solid var(--ink);border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:10px}
+.cover{border:1px solid var(--ink);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;row-gap:2px;font-size:12px;margin-bottom:10px}
 .cover span{white-space:nowrap}
 .stages{display:flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:10px}
 .stages span{flex:1;text-align:center;padding:7px 2px;font-size:13px;border-right:1px solid var(--ink)}
@@ -119,7 +119,7 @@ if(token){loadView(id,token);return;}
 const sid=urlSid||storedSid;
 if(!sid){box.textContent="購入後の画面からこのページを開くか、決済完了メールの案内に従ってください（セッション情報がありません）。";return;}
 box.innerHTML='<div class="subline">閲覧権は購入者本人に帰属します。購入時のメールアドレスを入力してください。認証コードを送ります。</div>'
-+'<input type="email" id="em-'+id+'" placeholder="購入時のメールアドレス" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit">'
++'<input type="email" id="em-'+id+'" placeholder="購入時のメールアドレス" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit">'
 +'<button class="cta" style="margin-top:6px" onclick="sendOtp(\''+id+'\',\''+sid+'\')">認証コードを送る</button>'
 +'<div class="subline" id="emsg-'+id+'" style="margin-top:6px"></div>';
 }
@@ -132,7 +132,7 @@ const r=await fetch(TSE_API+"/claim",{method:"POST",headers:{"Content-Type":"app
 if(r.status===202){
 const box=$("#view-"+id);
 box.innerHTML='<div class="subline">認証コードをメールに送りました（10分間有効）。コードを入力してください。</div>'
-+'<input type="text" inputmode="numeric" id="otp-'+id+'" placeholder="6桁の認証コード" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit">'
++'<input type="text" inputmode="numeric" id="otp-'+id+'" placeholder="6桁の認証コード" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit">'
 +'<button class="cta" style="margin-top:6px" onclick="verifyOtp(\''+id+'\',\''+sid+'\')">確認して閲覧する</button>'
 +'<div class="subline" id="emsg-'+id+'" style="margin-top:6px"></div>';return;}
 if(r.status===403){msg.textContent="メールアドレスが購入記録と一致しません。購入者本人のアドレスでお試しください。";return;}
@@ -186,7 +186,7 @@ h+='<div class="subline" style="margin-top:10px">画面 '+(st.page+1)+' / '+c.pa
 h+='<div style="margin-top:6px">'+pg.body.split("\n").map(x=>'<div>'+x+'</div>').join("")+'</div>';
 if(pg.diagram&&pg.diagram.length)h+='<div style="border:1px solid var(--ink);padding:8px;margin-top:8px">'+pg.diagram.map(l=>'<div style="text-align:center;padding:2px 0">'+l+'</div>').join("")+'</div>';
 if(pg.exercise)h+='<div style="margin-top:10px"><strong>演習</strong><div class="subline">'+pg.exercise.prompt+'</div>'
-+'<textarea id="ex-'+id+'" rows="3" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:inherit" placeholder="短く書いてください（送信されません）"></textarea>'
++'<textarea id="ex-'+id+'" rows="3" style="width:100%;margin-top:6px;padding:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit" placeholder="短く書いてください（送信されません）"></textarea>'
 +'<button class="cta ghost" style="margin-top:6px" onclick="document.querySelector(\'#fb-'+id+'\').style.display=\'block\'">解説を表示</button>'
 +'<div id="fb-'+id+'" class="subline" style="display:none;margin-top:6px;border:1px dashed var(--ink);padding:8px">'+pg.exercise.feedback+'</div></div>';
 if(pg.selfEvaluation)h+='<div style="margin-top:10px"><strong>自己確認</strong><div class="subline">できた項目を確認してください（最大'+pg.selfEvaluation.maximum+'・能力の証明ではありません）</div>'
